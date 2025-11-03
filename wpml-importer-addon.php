@@ -48,16 +48,11 @@ class WPMLImporterAddon extends \ImportWP\Common\AddonAPI\ImporterAddon
 
     public function before_import()
     {
-        add_filter('iwp/importer/mapper/post_exists_query', [$this, 'suppress_query_filters']);
-        add_filter('iwp/woocommerce/importer/product/get_product_id_args', [$this, 'suppress_query_filters']);
-
         add_filter('iwp/importer/template/post_term', [$this, 'get_translated_terms'], 10, 2);
     }
 
     public function after_import()
     {
-        remove_filter('iwp/importer/mapper/post_exists_query', [$this, 'suppress_query_filters']);
-        remove_filter('iwp/woocommerce/importer/product/get_product_id_args', [$this, 'suppress_query_filters']);
         remove_filter('iwp/importer/template/post_term', [$this, 'get_translated_terms']);
     }
 
@@ -120,7 +115,8 @@ class WPMLImporterAddon extends \ImportWP\Common\AddonAPI\ImporterAddon
 
         $this->_current_lng = apply_filters('wpml_current_language', null);
 
-        if ($language = $record->get_value('wpml', 'language')) {
+        // use language field if it is enabled.
+        if (iwp()->importer->isEnabledField('wpml.language') && ($language = $record->get_value('wpml', 'language'))) {
             $this->_lng_code = trim($language);
         } else {
             $this->_lng_code = $sitepress->get_default_language();
@@ -140,6 +136,11 @@ class WPMLImporterAddon extends \ImportWP\Common\AddonAPI\ImporterAddon
     {
         if ($panel = $data->get_panel('wpml')) {
             if ($panel_data = $panel->get_value()) {
+
+                // skip if neither language or translation fields are enabled.
+                if (!iwp()->importer->isEnabledField('wpml.language') || !iwp()->importer->isEnabledField('wpml._translation')) {
+                    return;
+                }
 
                 /**
                  * @var \SitePress $sitepress
@@ -167,6 +168,12 @@ class WPMLImporterAddon extends \ImportWP\Common\AddonAPI\ImporterAddon
 
                 if (empty($translation)) {
                     return;
+                }
+
+                // use the default language to get the base translation object.
+                $tmp_language = $this->_lng_code;
+                if ($this->_lng_code != $sitepress->get_default_language()) {
+                    do_action('wpml_switch_language', $sitepress->get_default_language());
                 }
 
                 if ($this->get_template_id() === 'term') {
@@ -230,6 +237,9 @@ class WPMLImporterAddon extends \ImportWP\Common\AddonAPI\ImporterAddon
 
                     $wpml_el_type = 'post_' . get_post_type($data->get_id());
                 }
+
+                // switch language back
+                do_action('wpml_switch_language', $tmp_language);
 
                 // create and connect translations
                 if ($parent_id !== $data->get_id() && $parent_id > 0) {

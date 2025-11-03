@@ -5,7 +5,7 @@
  * Plugin URI: https://www.importwp.com
  * Description: WPML Integration for ImportWP
  * Author: James Collings <james@jclabs.co.uk>
- * Version: 0.0.2 
+ * Version: 0.0.3 
  * Author URI: https://www.importwp.com
  * Network: True
  */
