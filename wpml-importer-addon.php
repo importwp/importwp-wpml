@@ -4,6 +4,7 @@ class WPMLImporterAddon extends \ImportWP\Common\AddonAPI\ImporterAddon
 {
     private $_current_lng;
     private $_lng_code;
+    private $_default_product_sync_option = [];
 
     protected function can_run()
     {
@@ -137,10 +138,46 @@ class WPMLImporterAddon extends \ImportWP\Common\AddonAPI\ImporterAddon
 
         // set language of imported item.
         do_action('wpml_switch_language', $this->_lng_code);
+
+        // update product sync setting, otherwise exists check will always return the fallback translation.
+        if ($this->get_template_id() === 'term') {
+            // TODO: do same for terms ['taxonomies_sync_option']
+        } else {
+            $post_types = iwp()->importer->getSetting('post_type');
+
+            global $sitepress_settings;
+            foreach ($post_types as $post_type) {
+
+                if (!isset($sitepress_settings['custom_posts_sync_option'][$post_type])) {
+                    continue;
+                }
+
+                if ($sitepress_settings['custom_posts_sync_option'][$post_type] == 2) {
+                    $this->_default_product_sync_option[$post_type] = $sitepress_settings['custom_posts_sync_option'][$post_type];
+                    $sitepress_settings['custom_posts_sync_option'][$post_type] = 1;
+                }
+            }
+        }
     }
 
     public function after_row()
     {
+        // reset product sync setting
+        if ($this->get_template_id() === 'term') {
+        } else {
+            $post_types = iwp()->importer->getSetting('post_type');
+
+            global $sitepress_settings;
+            foreach ($post_types as $post_type) {
+
+                if (!isset($this->_default_product_sync_option[$post_type])) {
+                    continue;
+                }
+
+                $sitepress_settings['custom_posts_sync_option'][$post_type] = $this->_default_product_sync_option[$post_type];
+            }
+        }
+
         // reset language
         do_action('wpml_switch_language', $this->_current_lng);
     }
