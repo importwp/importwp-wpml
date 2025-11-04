@@ -28,17 +28,30 @@ class WPMLImporterAddon extends \ImportWP\Common\AddonAPI\ImporterAddon
             'default' => '',
             'tooltip' => __('Set this for the post it belongs to', 'importwp')
         ]);
+
+        $translation_field_types = [
+            ['value' => 'id', 'label' => 'ID'],
+            ['value' => 'slug', 'label' => 'Slug'],
+            ['value' => 'name', 'label' => 'Name'],
+            ['value' => 'column', 'label' => 'Reference Column']
+        ];
+        $template_id = $this->get_template_id();
+        if ($template_id == 'woocommerce-product') {
+            $translation_field_types = array_merge([
+                ['value' => '_sku', 'label' => 'Product SKU'],
+                ['value' => '_global_unique_id', 'label' => 'Product GTIN, UPC, EAN, or ISBN'],
+            ], $translation_field_types);
+        }
+
         $translation_group->register_field('Translation Field Type', [
             'id' => '_translation_type',
             'default' => 'id',
-            'options' => [
-                ['value' => 'id', 'label' => 'ID'],
-                ['value' => 'slug', 'label' => 'Slug'],
-                ['value' => 'name', 'label' => 'Name'],
-                ['value' => 'column', 'label' => 'Reference Column']
-            ],
+            'options' => $translation_field_types,
             'tooltip' => __('Select how the translation field should be handled', 'importwp')
         ]);
+
+
+
         $translation_group->register_field('Translation Reference Column', [
             'id' => '_translation_ref',
             'condition' => ['_translation_type', '==', 'column'],
@@ -232,6 +245,18 @@ class WPMLImporterAddon extends \ImportWP\Common\AddonAPI\ImporterAddon
                                 $parent_id = intval($temp_id);
                             }
 
+                            break;
+                        case '_sku':
+                            $temp_id = $this->get_post_by_cf('_sku', $translation, $post_type, $data->get_id());
+                            if (intval($temp_id > 0)) {
+                                $parent_id = intval($temp_id);
+                            }
+                            break;
+                        case '_global_unique_id':
+                            $temp_id = $this->get_post_by_cf('_global_unique_id', $translation, $post_type, $data->get_id());
+                            if (intval($temp_id > 0)) {
+                                $parent_id = intval($temp_id);
+                            }
                             break;
                     }
 
