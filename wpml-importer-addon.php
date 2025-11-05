@@ -5,6 +5,7 @@ class WPMLImporterAddon extends \ImportWP\Common\AddonAPI\ImporterAddon
     private $_current_lng;
     private $_lng_code;
     private $_default_product_sync_option = [];
+    private $_default_taxonomies_sync_option = null;
 
     protected function can_run()
     {
@@ -141,7 +142,12 @@ class WPMLImporterAddon extends \ImportWP\Common\AddonAPI\ImporterAddon
 
         // update product sync setting, otherwise exists check will always return the fallback translation.
         if ($this->get_template_id() === 'term') {
-            // TODO: do same for terms ['taxonomies_sync_option']
+            $taxonomy = iwp()->importer->getSetting('taxonomy');
+            global $sitepress_settings;
+            if (isset($sitepress_settings['taxonomies_sync_option'], $sitepress_settings['taxonomies_sync_option'][$taxonomy]) && $sitepress_settings['taxonomies_sync_option'][$taxonomy] == 2) {
+                $this->_default_taxonomies_sync_option = $sitepress_settings['taxonomies_sync_option'][$taxonomy];
+                $sitepress_settings['taxonomies_sync_option'][$taxonomy] = 1;
+            }
         } else {
             $post_types = iwp()->importer->getSetting('post_type');
 
@@ -164,6 +170,12 @@ class WPMLImporterAddon extends \ImportWP\Common\AddonAPI\ImporterAddon
     {
         // reset product sync setting
         if ($this->get_template_id() === 'term') {
+            $taxonomy = iwp()->importer->getSetting('taxonomy');
+
+            global $sitepress_settings;
+            if (isset($sitepress_settings['taxonomies_sync_option'], $sitepress_settings['taxonomies_sync_option'][$taxonomy]) && !is_null($this->_default_taxonomies_sync_option)) {
+                $sitepress_settings['taxonomies_sync_option'][$taxonomy] = $this->_default_taxonomies_sync_option;
+            }
         } else {
             $post_types = iwp()->importer->getSetting('post_type');
 
